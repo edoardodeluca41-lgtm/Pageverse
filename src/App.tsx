@@ -25,7 +25,7 @@ const books: Book[] = [
 ]
 
 const categories = ['All books', 'Classics', 'Adventure', 'Fantasy', 'Mystery', 'My PDFs']
-const API_URL = (import.meta.env.VITE_PAGEVERSE_API_URL || '').replace(/\\/$/, '')
+const API_URL = (import.meta.env.VITE_PAGEVERSE_API_URL || '').replace(/\/$/, '')
 export default function App() {
   const [query, setQuery] = useState('')
   const [saved, setSaved] = useState<string[]>([])
@@ -70,6 +70,15 @@ export default function App() {
   const toggleSaved = (title: string) => setSaved(current => current.includes(title) ? current.filter(item => item !== title) : [...current, title])
   const nextPage = () => setPage(current => Math.min(current + 1, (reader?.pages.length ?? 1) - 1))
   const previousPage = () => setPage(current => Math.max(0, current - 1))
+
+  useEffect(() => {
+    if (!API_URL) return
+    fetch(API_URL + '/api/books').then(response => {
+      if (!response.ok) throw new Error('Could not load server library')
+      return response.json()
+    }).then(data => setImportedBooks(Array.isArray(data.books) ? data.books : []))
+      .catch(() => setNotice('Could not connect to the Pageverse library server.'))
+  }, [])
 
   useEffect(() => {
     if (!reader) return
