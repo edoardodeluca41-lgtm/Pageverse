@@ -16,7 +16,7 @@ const app = express()
 const port = Number(process.env.PORT || 8787)
 const adminToken = process.env.PAGEVERSE_ADMIN_TOKEN
 const allowedOrigin = process.env.PAGEVERSE_ORIGIN || 'https://pageverse.vercel.app'
-const publicUrl = (process.env.PAGEVERSE_PUBLIC_URL || 'http://localhost:' + port).replace(/\\/$/, '')
+const publicUrl = (process.env.PAGEVERSE_PUBLIC_URL || 'http://localhost:' + port).replace(/\/$/, '')
 app.use(cors({ origin: allowedOrigin.split(',').map(value => value.trim()), methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'] }))
 app.use(express.json({ limit: '32kb' }))
 app.use('/uploads', express.static(uploadDir, { dotfiles: 'deny', index: false, fallthrough: false, setHeaders(res) { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Disposition', 'inline') } }))
