@@ -25,6 +25,7 @@ const books: Book[] = [
 ]
 
 const categories = ['All books', 'Classics', 'Adventure', 'Fantasy', 'Mystery', 'My PDFs']
+const API_URL = (import.meta.env.VITE_PAGEVERSE_API_URL || '').replace(/\\/$/, '')
 export default function App() {
   const [query, setQuery] = useState('')
   const [saved, setSaved] = useState<string[]>([])
@@ -46,13 +47,24 @@ export default function App() {
   })
 
   const openReader = (book: Book) => { setReader(book); setPage(0); setNotice('') }
-  const importPdf = (file?: File) => {
+  const importPdf = async (file?: File) => {
     if (!file) return
-    if (file.type !== 'application/pdf') { setNotice('Please choose a PDF file.'); return }
-    const url = URL.createObjectURL(file)
-    const title = file.name.replace(/\\.pdf$/i, '').replace(/[-_]/g, ' ')
-    setImportedBooks(current => [...current, { title, author: 'Imported PDF', category: 'My PDFs', year: String(new Date().getFullYear()), tone: 'slate', description: 'A PDF imported from this device.', pages: [], pdfUrl: url }])
-    setShowSaved(false); setActiveCategory('All books'); setNotice('PDF added to your library on this device.')
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) { setNotice('Please choose a PDF file.'); return }
+    if (!API_URL) { setNotice('The Pageverse server is not configured yet.'); return }
+    const adminToken = window.prompt('Admin upload token')
+    if (!adminToken) return
+    const form = new FormData()
+    form.append('pdf', file)
+    try {
+      const response = await fetch(API_URL + '/api/books', { method: 'POST', headers: { Authorization: 'Bearer ' + adminToken }, body: form })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || 'Upload failed')
+      const book = result.book as Book
+      setImportedBooks(current => [...current.filter(item => item.title !== book.title), book])
+      setShowSaved(false); setActiveCategory('All books'); setNotice('PDF uploaded to the Pageverse server.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not upload the PDF.')
+    }
   }
   const closeReader = () => setReader(null)
   const toggleSaved = (title: string) => setSaved(current => current.includes(title) ? current.filter(item => item !== title) : [...current, title])
